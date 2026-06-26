@@ -16,6 +16,14 @@ predictive ML service and a Spark analytics layer on top.
 
 ---
 
+## Demo
+
+![Demo](docs/demo.gif)
+
+> Full walkthrough of the live dashboard, shown at 10× speed.
+
+---
+
 ## Project Overview
 
 Live data is ingested from keyless / OAuth2 public APIs, mapped to a canonical
