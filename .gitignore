@@ -1,0 +1,62 @@
+# Secrets / credentials
+.env
+backend/.env
+frontend/.env
+credentials.json
+credentials*.json
+secrets.*
+*.secret
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+.virtual_documents/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Tooling / editor
+.claude/
+**/.claude/
+CLAUDE.md
+.idea/
+.vscode/
+*.swp
+
+# Logs / temp
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Large model / data artefacts
+ml/registry/*.pt
+ml/registry/*.pkl
+*.h5
+*.pkl
+*.pt
+*.bin
+*.parquet
+*.csv
+
+# Document binaries (IEEE report is force-included below)
+*.pdf
+*.pptx
+
+# Build artefacts
+*.tar.gz
+
+# Keep the IEEE report despite *.pdf/binary rules above
+!docs/IEEE_Project_Report.docx

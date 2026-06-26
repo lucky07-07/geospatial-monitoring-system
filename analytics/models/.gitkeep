@@ -1,0 +1,3 @@
+# Populated at runtime by analytics/training/train_xgboost.py.
+# Mounted as a docker volume so the trained model survives container rebuilds
+# and is readable by the backend (RO) for /api/v1/analytics/risk-model.

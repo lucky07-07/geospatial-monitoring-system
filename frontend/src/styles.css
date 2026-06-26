@@ -1,0 +1,907 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Inter', system-ui, -apple-system, Segoe UI, sans-serif;
+
+  --bg-0: #03060f;
+  --bg-1: #060b1c;
+  --bg-2: #0a132d;
+  --panel: rgba(11, 22, 49, 0.55);
+  --panel-strong: rgba(11, 22, 49, 0.85);
+  --border: rgba(120, 160, 240, 0.18);
+  --border-strong: rgba(120, 160, 240, 0.32);
+  --text: #e6ecff;
+  --text-muted: #93a3c9;
+  --text-dim: #6b7aa5;
+  --accent: #22d3ee;
+  --accent-2: #5eead4;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --ok: #34d399;
+
+  --sat: #60a5fa;
+  --ac: #34d399;
+  --wx: #fbbf24;
+
+  --shadow-card: 0 18px 40px -16px rgba(2, 8, 24, 0.85);
+  --glow-accent: 0 0 12px rgba(34, 211, 238, 0.35);
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  margin: 0;
+  height: 100%;
+  background:
+    radial-gradient(1200px 600px at 75% -10%, #0e1d49 0%, transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, #0b1633 0%, transparent 60%),
+    linear-gradient(180deg, var(--bg-0), var(--bg-1));
+  color: var(--text);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font-family: inherit; }
+input, select { font-family: inherit; }
+button, input, select { outline: none; }
+
+/* ---------- App shell ---------- */
+.app-shell {
+  display: grid;
+  grid-template-rows: 56px 1fr 32px;
+  height: 100%;
+}
+
+/* ---------- Top nav ---------- */
+.topnav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--border);
+  background:
+    linear-gradient(180deg, rgba(10, 19, 45, 0.85), rgba(6, 11, 28, 0.85));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 10;
+}
+.topnav::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.4), transparent);
+}
+/* A soft accent shadow under the TopNav so the upper edge of the
+   viewport reads as a clear boundary against the globe / map below.
+   No new colour — just a fade of the existing accent. */
+.topnav { box-shadow: 0 8px 22px -16px rgba(34, 211, 238, 0.22); }
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700; letter-spacing: 1.2px;
+}
+.brand-mark {
+  width: 22px; height: 22px; border-radius: 6px;
+  background: radial-gradient(circle at 30% 30%, var(--accent), #155e75 80%);
+  box-shadow: var(--glow-accent);
+}
+.brand-text { font-size: 13px; }
+.brand-text small {
+  display: block; font-size: 10px; color: var(--text-muted); font-weight: 500;
+  letter-spacing: 1.5px;
+}
+
+.mode-switcher {
+  display: flex; gap: 6px; padding: 4px;
+  border-radius: 999px;
+  background: rgba(8, 14, 33, 0.7);
+  border: 1px solid var(--border);
+}
+.mode-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.mode-btn:hover { color: var(--text); }
+.mode-btn.active {
+  color: var(--bg-0);
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  border-color: rgba(255,255,255,0.2);
+  box-shadow: var(--glow-accent);
+}
+.mode-btn .pulse {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.topnav-right {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 14px;
+  font-size: 12px; color: var(--text-muted);
+}
+.health-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--panel-strong); border: 1px solid var(--border);
+}
+.health-chip .dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--warn);
+}
+.health-chip.healthy .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.health-chip.degraded .dot { background: var(--danger); }
+
+.global-search {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 10px;
+  background: rgba(5, 10, 24, 0.7);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 200px;
+}
+.global-search input {
+  flex: 1; background: transparent; border: 0; color: var(--text);
+  font-size: 12px;
+}
+.global-search input::placeholder { color: var(--text-dim); }
+
+/* ---------- Main viewport ---------- */
+.viewport {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+.viewport-inner { position: absolute; inset: 0; }
+
+.mode-fade {
+  position: absolute; inset: 0;
+  animation: fadein 280ms ease;
+}
+@keyframes fadein {
+  from { opacity: 0; transform: scale(0.995); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ---------- Status bar ---------- */
+.statusbar {
+  display: flex; align-items: center; gap: 20px;
+  padding: 0 22px;
+  border-top: 1px solid var(--border);
+  background: rgba(4, 8, 22, 0.85);
+  backdrop-filter: blur(10px);
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.6px;
+}
+.statusbar .sep {
+  width: 1px; height: 16px; background: var(--border);
+}
+.statusbar .metric { display: inline-flex; align-items: center; gap: 6px; }
+.statusbar .metric b { color: var(--text); font-weight: 600; }
+.statusbar .right { margin-left: auto; display: inline-flex; gap: 14px; }
+
+/* ---------- Glass panel ---------- */
+.glass {
+  background: var(--panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+.glass-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.glass-header h3 { margin: 0; font-size: 11px; font-weight: 600; }
+.glass-header > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.glass-body { padding: 12px 14px; }
+
+/* ---------- Floating tactical panels ---------------------------------
+ *
+ * Defense-style overlays around the Cesium / MapLibre viewport. Spacing
+ * tokens below give the globe a clear breathing zone:
+ *
+ *   --panel-inset            horizontal edge offset
+ *   --panel-top-safe-area    dedicated top clearance below the TopNav
+ *   --panel-bottom-gap       clearance above the status bar
+ *   --panel-stack-gap        vertical gap between stacked panels
+ *
+ * The top-safe-area is deliberately wider than the horizontal inset:
+ * the TopNav (56 px) plus its accent glow needs visible separation from
+ * the upper floating cards so they never read as "stuck" to the navbar
+ * during live telemetry updates.
+ *
+ * The cinematic dark-navy aesthetic, glass blur, accent glow and
+ * tactical typography are intentionally untouched — only geometry.
+ * ------------------------------------------------------------------ */
+:root {
+  --panel-inset: 24px;
+  --panel-top-safe-area: 32px;   /* extra gap below the TopNav */
+  --panel-stack-gap: 14px;
+  --panel-bottom-gap: 24px;
+  --panel-w-narrow: 280px;
+  --panel-w-wider:  340px;
+}
+
+.floating-panel {
+  position: absolute;
+  z-index: 5;
+  width: clamp(248px, 22vw, var(--panel-w-narrow));
+  /* Cap the rendered height using BOTH the top-safe-area and the
+     bottom-gap so panels never tour into the status bar at the same
+     time as starting closer to the topnav. */
+  max-height: calc(100% - var(--panel-top-safe-area) - var(--panel-bottom-gap) - 8px);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  /* Lift panels visually so they read as separate from the globe
+     without introducing a new colour. Pure shadow refinement. */
+  filter: drop-shadow(0 16px 28px rgba(2, 8, 24, 0.45));
+}
+.floating-panel.left  { left: var(--panel-inset);  top: var(--panel-top-safe-area); }
+.floating-panel.right { right: var(--panel-inset); top: var(--panel-top-safe-area); }
+.floating-panel.bottom-left  {
+  left: var(--panel-inset);  bottom: var(--panel-bottom-gap); top: auto;
+}
+.floating-panel.bottom-right {
+  right: var(--panel-inset); bottom: var(--panel-bottom-gap); top: auto;
+}
+.floating-panel .glass-body { overflow: auto; }
+.floating-panel + .floating-panel { margin-top: var(--panel-stack-gap); }
+
+/* The AI Risk / Predictive Intelligence overlay needs a bit more room. */
+.floating-panel.wider { width: clamp(280px, 24vw, var(--panel-w-wider)); }
+
+/* Reserve a small "breathing zone" right under the TopNav so the upper
+   floating panels never appear to touch the nav glow. The zone itself
+   is empty space — purely a perceptual buffer — and is pointer-event
+   transparent so it never affects globe / map interaction. */
+.viewport { padding-block: 0; }
+.viewport::after {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0;
+  height: var(--panel-top-safe-area);
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(3, 6, 15, 0.55) 0%, rgba(3, 6, 15, 0) 100%);
+}
+
+/* ---- Bounded sidebar columns (Phase 5d layout containment) ----------
+ *
+ * A `.sidebar-col` is a single absolutely-positioned vertical flex
+ * container that owns the entire usable viewport height (top-safe-area
+ * → bottom-gap). It contains 1..N `.glass` panels and enforces a real
+ * parent hierarchy so a "fixed" top card and a "fill" bottom panel can
+ * never overlap each other or escape the column.
+ *
+ * Rules:
+ *   - parent column is bounded by the viewport via top/bottom anchors
+ *   - panels marked `.fixed` keep natural height (`flex: 0 0 auto`)
+ *   - one panel marked `.fill` consumes the remainder
+ *     (`flex: 1 1 auto; min-height: 0`) — its body scrolls internally
+ *   - pointer-events: none on the column lets globe / map receive
+ *     events in the empty gap between fixed + fill children
+ *
+ * Replaces the absolute-positioned-per-panel approach used in
+ * Space / Air / Weather modes for the stacked sidebar pairs.
+ * --------------------------------------------------------------------- */
+.sidebar-col {
+  position: absolute;
+  top: var(--panel-top-safe-area);
+  bottom: var(--panel-bottom-gap);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-stack-gap);
+  pointer-events: none;        /* gaps don't block the globe / map */
+  /* The column itself never scrolls — only the `.fill` body does. */
+  overflow: visible;
+  width: clamp(248px, 22vw, 320px);
+}
+.sidebar-col > * { pointer-events: auto; }
+.sidebar-col-left  { left:  var(--panel-inset); }
+.sidebar-col-right { right: var(--panel-inset); width: clamp(280px, 24vw, 340px); }
+
+/* Fixed-height top card — natural height, never shrinks. */
+.sidebar-col > .glass.fixed { flex: 0 0 auto; }
+
+/* Fill panel — consumes whatever vertical space the fixed cards leave.
+   `min-height: 0` is the load-bearing rule: without it a flex child
+   refuses to shrink below its intrinsic content height and the column
+   overflows, which is exactly the bug this layer fixes. */
+.sidebar-col > .glass.fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-col > .glass.fill > .glass-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Match the floating-panel mount animation so the look is identical. */
+.sidebar-col > .glass { animation: fp-mount 280ms ease-out both; }
+
+/* Responsive width parity with .floating-panel breakpoints. */
+@media (max-width: 1440px) {
+  .sidebar-col       { width: clamp(232px, 20vw, 280px); }
+  .sidebar-col-right { width: clamp(264px, 22vw, 320px); }
+}
+@media (max-width: 1280px) {
+  .sidebar-col       { width: clamp(220px, 19vw, 260px); }
+  .sidebar-col-right { width: clamp(252px, 21vw, 300px); }
+}
+@media (max-width: 1080px) {
+  .sidebar-col       { width: 220px; }
+  .sidebar-col-right { width: 260px; }
+}
+
+/* Narrow / laptop screens — preserve readability and avoid bottom panel
+   overlap. We pull horizontal insets in slightly, scale the top safe
+   area down proportionally, and on very small viewports drop the right
+   panels in a half-width tier so they never collide with the left
+   column. */
+@media (max-width: 1600px) {
+  :root {
+    --panel-inset: 22px;
+    --panel-top-safe-area: 30px;
+    --panel-bottom-gap: 22px;
+  }
+}
+@media (max-width: 1440px) {
+  :root {
+    --panel-inset: 20px;
+    --panel-top-safe-area: 28px;
+    --panel-bottom-gap: 20px;
+  }
+  .floating-panel { width: clamp(232px, 20vw, 280px); }
+  .floating-panel.wider { width: clamp(264px, 22vw, 320px); }
+}
+@media (max-width: 1280px) {
+  :root {
+    --panel-inset: 16px;
+    --panel-top-safe-area: 24px;
+    --panel-bottom-gap: 18px;
+    --panel-stack-gap: 12px;
+  }
+  .floating-panel { width: clamp(220px, 19vw, 260px); }
+  .floating-panel.wider { width: clamp(252px, 21vw, 300px); }
+}
+@media (max-width: 1080px) {
+  :root {
+    --panel-inset: 14px;
+    --panel-top-safe-area: 20px;
+    --panel-bottom-gap: 16px;
+  }
+  .floating-panel { width: 220px; }
+  .floating-panel.wider { width: 260px; }
+}
+
+/* Short laptop viewports — keep the top-safe-area generous but tighten
+   panel bodies so a Filters + Tracks stack always fits without
+   overflowing into the status bar. */
+@media (max-height: 900px) {
+  :root { --panel-top-safe-area: 24px; }
+}
+@media (max-height: 800px) {
+  :root { --panel-top-safe-area: 20px; --panel-bottom-gap: 16px; }
+  .floating-panel .glass-body { padding: 11px 12px 10px; }
+  .floating-panel .glass-body > * + * { margin-top: 9px; }
+}
+@media (max-height: 720px) {
+  :root { --panel-top-safe-area: 16px; --panel-bottom-gap: 14px; }
+}
+
+/* ---------- Metric card ---------- */
+.metric-card {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 12px;
+  background: rgba(7, 14, 33, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.metric-card .label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 1.3px;
+  color: var(--text-muted);
+}
+.metric-card .value { font-size: 20px; font-weight: 600; color: var(--text); }
+.metric-card .sub { font-size: 11px; color: var(--text-dim); }
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.metric-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ---------- Toggles / chips ---------- */
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(8, 14, 33, 0.75);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.chip.active {
+  color: var(--bg-0);
+  background: linear-gradient(180deg, #d1fae5, var(--ac));
+  border-color: rgba(255,255,255,0.2);
+}
+.chip .swatch {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+
+.toggle-list { display: flex; flex-direction: column; gap: 6px; }
+.toggle-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 10px;
+  background: rgba(7, 14, 33, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.toggle-row input { accent-color: var(--accent); }
+.toggle-row .count { margin-left: auto; color: var(--text-dim); }
+.toggle-row .live {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--danger);
+}
+.toggle-row .live.on { background: var(--ok); box-shadow: 0 0 5px var(--ok); }
+
+/* ---------- Entity list ---------- */
+.entity-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 4px;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: 11px;
+}
+.entity-list li {
+  padding: 5px 8px; border-radius: 6px; cursor: pointer;
+  display: flex; gap: 8px; align-items: center;
+  background: rgba(7, 14, 33, 0.4);
+  border: 1px solid transparent;
+}
+.entity-list li:hover { border-color: var(--border); }
+.entity-list li.selected {
+  border-color: var(--accent);
+  background: rgba(34, 211, 238, 0.08);
+  box-shadow: var(--glow-accent);
+}
+.entity-list .label { color: var(--text); }
+.entity-list .sub { color: var(--text-dim); margin-left: auto; }
+
+/* ---------- Charts ---------- */
+.recharts-cartesian-axis-tick text { fill: var(--text-muted); font-size: 10px; }
+.recharts-cartesian-grid line { stroke: rgba(120, 160, 240, 0.1); }
+.recharts-tooltip-wrapper { outline: none; }
+.recharts-default-tooltip {
+  background: var(--panel-strong) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px;
+}
+
+/* ---------- Scrollbars ---------- */
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(120, 160, 240, 0.18);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Misc ---------- */
+.muted { color: var(--text-muted); }
+.dim { color: var(--text-dim); }
+.mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; }
+.kbd {
+  font-family: inherit; font-size: 10px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: rgba(8, 14, 33, 0.7);
+  color: var(--text-muted);
+}
+
+/* MapLibre overrides for cinematic dark map */
+.maplibregl-canvas { outline: none; }
+.maplibregl-ctrl-attrib {
+  background: rgba(8, 14, 33, 0.6) !important;
+  color: var(--text-muted) !important;
+  font-size: 10px !important;
+}
+.maplibregl-ctrl-attrib a { color: var(--text-muted) !important; }
+
+/* ---------- Analytics dashboard ------------------------------------- */
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-auto-rows: minmax(120px, auto);
+  gap: 20px;
+  /* Outer breathing room so cards never touch the viewport edge. */
+  padding: 4px 4px 28px;
+}
+
+/* On laptop screens the 12-col Analytics grid collapses two rows of small
+   cards into a 6-col layout so wide cards (heatmap, AI Ops) keep enough
+   horizontal space, and narrow cards stack cleanly instead of clipping. */
+@media (max-width: 1440px) {
+  .analytics-grid { gap: 16px; }
+  .analytics-grid > .glass {
+    /* Cards spanning 3 cols stay readable at smaller widths. */
+    min-width: 0;
+  }
+}
+@media (max-width: 1180px) {
+  .analytics-grid { grid-template-columns: repeat(6, 1fr); }
+  .analytics-grid > .glass[style*="span 12"],
+  .analytics-grid > .glass[style*="span 8"] {
+    grid-column: span 6 !important;
+  }
+  .analytics-grid > .glass[style*="span 5"],
+  .analytics-grid > .glass[style*="span 4"] {
+    grid-column: span 3 !important;
+  }
+  .analytics-grid > .glass[style*="span 3"] {
+    grid-column: span 3 !important;
+  }
+}
+@media (max-width: 760px) {
+  .analytics-grid { grid-template-columns: repeat(2, 1fr); }
+  .analytics-grid > .glass { grid-column: span 2 !important; }
+}
+
+/* Subtle glow on AI-related panels */
+.glass.ai-glow {
+  border-color: rgba(34, 211, 238, 0.32);
+  box-shadow:
+    inset 0 0 0 1px rgba(34, 211, 238, 0.08),
+    0 14px 32px -16px rgba(34, 211, 238, 0.22),
+    var(--shadow-card);
+}
+@keyframes ai-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.35); }
+  50%      { box-shadow: 0 0 10px 2px rgba(34, 211, 238, 0.10); }
+}
+.glass.ai-glow > .glass-header { color: var(--accent); }
+
+/* AI Operational Intelligence grid */
+.ai-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ai-task {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(7, 14, 33, 0.55);
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+.ai-task.trained {
+  border-color: rgba(34, 211, 238, 0.55);
+  background:
+    linear-gradient(180deg, rgba(34, 211, 238, 0.06), rgba(7, 14, 33, 0.65));
+}
+.ai-task.trained::before {
+  content: "";
+  position: absolute; inset: 0 auto 0 0; width: 3px;
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+}
+.ai-task.baseline {
+  border-color: rgba(120, 160, 240, 0.18);
+}
+.ai-task .ai-task-head {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; letter-spacing: 0.6px; color: var(--text);
+}
+.ai-task .status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(148, 163, 184, 0.4);
+}
+.ai-task.trained .status-dot {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: ai-pulse 1.8s infinite ease-in-out;
+}
+.ai-task .ai-task-title { font-weight: 600; }
+.ai-task .ai-task-model {
+  font-size: 11px;
+  color: var(--accent-2);
+}
+.ai-task .ai-task-meta {
+  font-size: 10px;
+}
+
+.ai-ops-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+.ai-ops-card {
+  padding: 10px 12px;
+  background: rgba(7, 14, 33, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 11px;
+}
+.ai-ops-label {
+  font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+/* AI alert feed */
+.alert-feed {
+  list-style: none; padding: 0; margin: 0;
+  display: flex; flex-direction: column; gap: 4px;
+  max-height: 280px;
+  overflow: auto;
+}
+.alert-row {
+  display: grid;
+  grid-template-columns: 4px 70px 80px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: rgba(7, 14, 33, 0.45);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11px;
+}
+.alert-row.severity-high   { border-color: rgba(244, 63, 94, 0.45); }
+.alert-row.severity-medium { border-color: rgba(251, 146, 60, 0.4); }
+.alert-row.severity-low    { border-color: rgba(251, 191, 36, 0.4); }
+.alert-row .severity-bar {
+  height: 100%; min-height: 18px; border-radius: 2px;
+}
+.alert-row .alert-domain {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: 10px; color: var(--text);
+  letter-spacing: 0.8px;
+}
+.alert-row .alert-type {
+  text-transform: uppercase;
+  font-size: 10px; letter-spacing: 1px; color: var(--text-muted);
+}
+.alert-row .alert-label { color: var(--text); }
+.alert-row .alert-detail {
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.alert-row .alert-score {
+  font-size: 10px; color: var(--text-muted);
+}
+
+/* Risk list w/ proportional bar */
+.risk-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.risk-row {
+  display: grid;
+  grid-template-columns: 4px 1fr 90px auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: rgba(7, 14, 33, 0.45);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11px;
+}
+.risk-row .severity-bar { height: 100%; min-height: 18px; border-radius: 2px; }
+.risk-row .risk-bar {
+  height: 6px; border-radius: 3px;
+  background: rgba(120, 160, 240, 0.15);
+  overflow: hidden;
+}
+.risk-row .risk-fill { height: 100%; border-radius: 3px; }
+.risk-row .risk-meta { font-size: 10px; color: var(--text-muted); }
+
+/* Cross-domain grid */
+.cross-domain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+.cross-card {
+  padding: 10px 12px;
+  background: rgba(7, 14, 33, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 11px;
+}
+.cross-card .cross-name {
+  font-size: 12px; font-weight: 600; color: var(--text);
+  margin-bottom: 6px;
+}
+.cross-card .cross-row {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding: 2px 0;
+}
+.cross-card .cross-impact {
+  margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border);
+}
+
+/* Timeline / replay controls */
+.tl-controls {
+  display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap;
+}
+.tl-snapshot {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: rgba(7, 14, 33, 0.45);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* Phase 5 — Spark analytics card */
+.spark-analytics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 14px;
+}
+.spark-analytics-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+@media (max-width: 880px) {
+  .spark-analytics-grid { grid-template-columns: 1fr; }
+}
+
+/* Predictive cards inside floating panels — keep them clear of map content
+   by capping their width and giving them deterministic spacing. */
+.floating-panel .glass-body { padding: 14px 14px 12px; }
+.floating-panel .glass-body > * + * { margin-top: 12px; }
+.floating-panel .metric-grid { gap: 10px; }
+.floating-panel .entity-list { gap: 5px; }
+.floating-panel .entity-list li { padding: 6px 9px; }
+.floating-panel .chip-row { gap: 7px; }
+.floating-panel .toggle-list { gap: 7px; }
+.floating-panel .toggle-row { padding: 7px 11px; }
+/* Section labels inside floating panels get a touch of rhythm so the
+   "PREDICTIVE INTELLIGENCE" / "CONJUNCTION RISK" headings breathe. */
+.floating-panel .label.muted { margin-bottom: 6px; }
+
+/* Z-index ladder — keep all overlay widgets beneath floating panels.
+ *   topnav        10
+ *   floating-panel 5
+ *   map/cesium UI  3
+ *   canvas         0
+ */
+.maplibregl-ctrl-top-left,
+.maplibregl-ctrl-top-right,
+.maplibregl-ctrl-bottom-left,
+.maplibregl-ctrl-bottom-right { z-index: 3 !important; }
+.maplibregl-popup, .maplibregl-marker { z-index: 4; }
+.cesium-viewer-toolbar,
+.cesium-viewer-bottom,
+.cesium-viewer-cesium3DTilesInspectorContainer,
+.cesium-viewer-cesiumInspectorContainer { z-index: 3 !important; }
+.cesium-credit-textContainer, .cesium-credit-logoContainer { opacity: 0.5; }
+
+/* Recharts: extra inner padding so axis labels never collide with the
+   surrounding glass border. */
+.recharts-wrapper { padding: 2px 4px 0 4px; }
+.recharts-responsive-container { min-width: 0 !important; }
+
+/* Prevent stacked Analytics rows from clipping when content reflows on
+   wide-but-short screens (e.g., ultrawide laptops). */
+.mode-fade { will-change: transform; }
+
+/* ---------- Globe / map safe-zone --------------------------------------
+ * Cesium and MapLibre take the entire viewport, so we can't pad the canvas
+ * itself. Instead we soften the corners (vignette + subtle radial glow)
+ * so floating panels read as separate from the globe without altering the
+ * map content. Aesthetic preserved; only the framing changes.
+ * ----------------------------------------------------------------------- */
+.viewport::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    radial-gradient(120% 80% at 50% 50%, transparent 60%, rgba(3, 6, 15, 0.35) 100%);
+}
+
+/* Panel header — give the right-hand status / chip slot a small left margin
+   so it never butts against the title on narrow widths. */
+.glass-header > div { margin-left: auto; }
+.glass-header h3 { white-space: nowrap; }
+
+/* Smooth, brief mount animation for floating panels — matches existing
+   .mode-fade timing so the aesthetic is consistent. */
+@keyframes fp-mount {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.floating-panel { animation: fp-mount 280ms ease-out both; }
+
+/* ---- AI Risk panel size envelope (used by .sidebar-col-right .fill) -
+ * After the Phase 5d containment refactor the right sidebar is a single
+ * bounded flex column (`.sidebar-col-right`) and the AI Risk panel sits
+ * inside it as `.glass.fill`. The token below now only governs the
+ * *minimum* the AI Risk panel needs and the responsive scale on short
+ * viewports — actual height is allocated by the parent flex container.
+ * --------------------------------------------------------------------- */
+:root {
+  --ai-risk-h: 320px;
+  --ai-risk-gap: 20px;
+  --ai-risk-min-h: 200px;
+}
+.sidebar-col-right > .glass.fill { min-height: var(--ai-risk-min-h); }
+
+/* ---- AI Risk panel itself ------------------------------------------- */
+.floating-panel.ai-risk {
+  /* Caps the panel even if the inline `style={{ maxHeight }}` is removed
+     in a future refactor — pure defence-in-depth. */
+  max-height: var(--ai-risk-h);
+}
+.floating-panel.ai-risk > .glass {
+  display: flex; flex-direction: column; min-height: 0;
+}
+.floating-panel.ai-risk .glass-body {
+  min-height: 0;
+  overflow-y: auto;          /* internal scroll, never page scroll */
+  overscroll-behavior: contain;
+}
+
+/* Rhythm for the section stack inside the AI Risk panel. Replaces the
+   previous inline `gap: 10` and adds subtle dividers so the spark-risk
+   line, conjunction list and anomaly list never visually run into each
+   other during live updates. */
+.ai-risk-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 11px;
+}
+.ai-risk-sections > * + * {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.ai-risk-sections .label.muted { margin-bottom: 6px; }
+
+/* Per-list scroll cap so a sudden surge in anomalies doesn't push the
+   panel past its 320 px envelope. Slightly taller than the previous
+   inline 90 px so 6 entries fit without inner clipping. */
+.ai-risk-list {
+  list-style: none;
+  margin: 0; padding: 0;
+  max-height: 110px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Short-viewport scaling: keep AI Risk visible, but smaller. */
+@media (max-height: 820px) {
+  :root { --ai-risk-h: 280px; --ai-risk-gap: 16px; }
+  .ai-risk-list { max-height: 96px; }
+}
+@media (max-height: 720px) {
+  :root { --ai-risk-h: 240px; --ai-risk-gap: 14px; }
+  .ai-risk-list { max-height: 84px; }
+}

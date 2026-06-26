@@ -1,0 +1,39 @@
+=== health ===
+{"status":"healthy","version":"0.1.0","environment":"development","timestamp":"2026-05-15T10:06:06.264195Z","components":[{"name":"database","status":"up","detail":"PostgreSQL + PostGIS"},{"name":"kafka","status":"up","detail":"kafka:9092"},{"name":"websocket","status":"up","detail":"channels: 0"},{"name":"ingestion","status":"up","detail":"satellites=126 aircraft=1512 weather=6"},{"name":"ml.satellite","status":"up","detail":"forecasts=100 conjunctions=0 anomalies=5 forecaster=sgp4-physics-baseline"},{"name":"ml.aircraft","status":"up","detail":"forecasts=459 conjunctions=0 anomalies=121 forecaster=dead-reckoning-baseline"}]}
+=== ml/status ===
+{"registry_dir":"/app/ml/registry","registry_dir_exists":true,"checked_at":"2026-05-15T10:06:06.357248+00:00","trained_models":0,"total_tasks":6,"tasks":[{"key":"satellite_forecaster","task":"Satellite trajectory forecasting","domain":"satellite","kind":"lstm-trajectory-forecaster","active_model":"sgp4-physics-baseline","baseline":"sgp4-physics-baseline","trained":false,"trained_at":null,"metrics":{}},{"key":"satellite_density_stgcn","task":"Orbital congestion forecasting","domain":"satellite","kind":"stgcn-congestion-forecaster","active_model":"propagation-baseline","baseline":"propagation-baseline","trained":false,"trained_at":null,"metrics":{}},{"key":"satellite_anomaly","task":"Orbital anomaly detection","domain":"satellite","kind":"isolation-forest","active_model":"robust-zscore-baseline","baseline":"robust-zscore-baseline","trained":false,"trained_at":null,"metrics":{}},{"key":"aircraft_forecaster","task":"Aircraft trajectory forecasting","domain":"aircraft","kind":"gru-trajectory-forecaster","active_model":"dead-reckoning-baseline","baseline":"dead-reckoning-baseline","trained":false,"trained_at":null,"metrics":{}},{"key":"aircraft_density_stgcn","task":"Airspace congestion forecasting","domain":"aircraft","kind":"stgcn-congestion-forecaster","active_model":"propagation-baseline","baseline":"propagation-baseline","trained":false,"trained_at":null,"metrics":{}},{"key":"aircraft_anomaly","task":"Aircraft anomaly detection","domain":"aircraft","kind":"isolation-forest","active_model":"robust-zscore-baseline","baseline":"robust-zscore-baseline","trained":false,"trained_at":null,"metrics":{}}],"live":{"satellite":{"generated_at":"2026-05-15T10:05:53.819868+00:00","received_at":"2026-05-15T10:05:54.377424+00:00","counts":{"satellites":100,"forecasts":100,"conjunctions":0,"anomalies":5},"model":{"forecaster":"sgp4-physics-baseline","density":"propagation-baseline","anomaly":"robust-zscore-baseline","conjunction":"analytic-screening"}},"aircraft":{"generated_at":"2026-05-15T10:05:54.381533+00:00","received_at":"2026-05-15T10:05:54.439061+00:00","counts":{"aircraft":1512,"forecasts":459,"anomalies":121,"on_ground":314},"model":{"forecaster":"dead-reckoning-baseline","density":"propagation-baseline","anomaly":"robust-zscore-baseline"}}}}
+=== predictions/satellite (counts) ===
+{
+  "model": {
+    "forecaster": "sgp4-physics-baseline",
+    "density": "propagation-baseline",
+    "anomaly": "robust-zscore-baseline",
+    "conjunction": "analytic-screening"
+  },
+  "counts": {
+    "satellites": 100,
+    "forecasts": 100,
+    "conjunctions": 0,
+    "anomalies": 5
+  },
+  "horizon_minutes": 90
+}
+
+=== predictions/aircraft (counts) ===
+{
+  "model": {
+    "forecaster": "dead-reckoning-baseline",
+    "density": "propagation-baseline",
+    "anomaly": "robust-zscore-baseline"
+  },
+  "counts": {
+    "aircraft": 1512,
+    "forecasts": 459,
+    "anomalies": 121,
+    "on_ground": 314
+  },
+  "horizon_minutes": 30
+}
+
+=== streams ===
+{"streams":[{"domain":"satellite","topic":"geo.satellite.telemetry","schema_version":"v1"},{"domain":"aircraft","topic":"geo.aircraft.telemetry","schema_version":"v1"},{"domain":"weather","topic":"geo.weather.observations","schema_version":"v1"}]}

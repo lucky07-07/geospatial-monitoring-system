@@ -1,0 +1,12 @@
+# Inference-service runtime deps — intentionally lean (no torch).
+# The inference loop runs physics/statistical baselines; trained models are
+# loaded lazily only if weights exist in the registry.
+numpy==2.1.1
+scipy==1.14.1
+scikit-learn==1.5.2
+sgp4==2.23
+aiokafka==0.11.0
+psycopg2-binary==2.9.9
+pydantic==2.9.2
+python-dotenv==1.0.1
+tenacity==9.0.0

@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: geospatial
+
+resources:
+  - namespace.yaml
+  - secret-postgres.yaml
+  - configmap-backend.yaml
+  - postgres.yaml
+  - kafka.yaml
+  - backend.yaml
+  - frontend.yaml
+  - ingress.yaml

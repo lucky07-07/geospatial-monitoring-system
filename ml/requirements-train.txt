@@ -1,0 +1,7 @@
+# Training deps — adds PyTorch on top of the inference runtime.
+# Install separately for offline training / retraining:
+#   pip install -r ml/requirements.txt -r ml/requirements-train.txt
+#   (CPU wheels:  --index-url https://download.pytorch.org/whl/cpu )
+-r requirements.txt
+torch==2.4.1
+pandas==2.2.3

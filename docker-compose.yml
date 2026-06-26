@@ -1,0 +1,252 @@
+name: geospatial-monitoring
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: geo-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-geo_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-geo_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-geospatial}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-geo_admin} -d ${POSTGRES_DB:-geospatial}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [geo_net]
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.7.0
+    container_name: geo-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    healthcheck:
+      test: ["CMD-SHELL", "echo srvr | nc localhost 2181 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [geo_net]
+
+  kafka:
+    image: confluentinc/cp-kafka:7.7.0
+    container_name: geo-kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+    networks: [geo_net]
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    container_name: geo-backend
+    environment:
+      APP_ENV: development
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-geo_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-geo_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-geospatial}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      CORS_ORIGINS: '["http://localhost:3000","http://localhost:5173","http://localhost"]'
+      LOG_LEVEL: INFO
+      ML_REGISTRY_DIR: /app/ml/registry
+      # Read-only mount path for the Spark-trained risk model artifacts.
+      MODEL_DIR: /app/analytics/models
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      # Read-only view of the ML registry so /api/v1/ml/status can report it.
+      - ml_registry:/app/ml/registry:ro
+      # Read-only view of the Spark trained-model artifacts (Phase 5b).
+      - spark_models:/app/analytics/models:ro
+    networks: [geo_net]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    container_name: geo-frontend
+    depends_on:
+      # Wait until the backend reports healthy so nginx never starts before
+      # the `backend` host resolves on the docker network. Combined with the
+      # docker-resolver fix in docker/nginx.conf, this eliminates the
+      # `host not found in upstream "backend"` boot crash.
+      backend:
+        condition: service_started
+    ports:
+      # If host port 3000 is taken by another process, override via
+      #   FRONTEND_HOST_PORT=3001 docker compose up -d frontend
+      - "${FRONTEND_HOST_PORT:-3000}:80"
+    restart: unless-stopped
+    networks: [geo_net]
+
+  ingestion:
+    build:
+      context: .
+      dockerfile: docker/ingestion.Dockerfile
+    container_name: geo-ingestion
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC_SATELLITE: geo.satellite.telemetry
+      KAFKA_TOPIC_AIRCRAFT: geo.aircraft.telemetry
+      KAFKA_TOPIC_WEATHER: geo.weather.observations
+      LOG_LEVEL: INFO
+      INGEST_SATELLITE_INTERVAL: "10"
+      INGEST_AIRCRAFT_INTERVAL: "60"
+      INGEST_WEATHER_INTERVAL: "300"
+      CELESTRAK_GROUP: "visual"
+      SATELLITE_MAX_COUNT: "100"
+      AIRCRAFT_MAX_COUNT: "500"
+      INGEST_ENABLE_SATELLITE: "true"
+      INGEST_ENABLE_AIRCRAFT: "true"
+      INGEST_ENABLE_WEATHER: "true"
+      # OpenSky OAuth2 credentials — loaded from the gitignored project .env
+      # via `scripts/sync_credentials.py` reading credentials.json.
+      OPENSKY_CLIENT_ID: ${OPENSKY_CLIENT_ID:-}
+      OPENSKY_CLIENT_SECRET: ${OPENSKY_CLIENT_SECRET:-}
+      # Legacy basic-auth (still honoured if client credentials are absent):
+      OPENSKY_USERNAME: ${OPENSKY_USERNAME:-}
+      OPENSKY_PASSWORD: ${OPENSKY_PASSWORD:-}
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [geo_net]
+
+  spark:
+    build:
+      context: .
+      dockerfile: docker/spark.Dockerfile
+    container_name: geo-spark
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC_SATELLITE: geo.satellite.telemetry
+      KAFKA_TOPIC_AIRCRAFT: geo.aircraft.telemetry
+      KAFKA_TOPIC_WEATHER: geo.weather.observations
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-geo_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-geo_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-geospatial}
+      # Job toggles — flip any to "false" to disable a job without rebuilding.
+      # NOTE (Phase 5c, 2026-05-16): auxiliary jobs are TEMPORARILY DISABLED
+      # while we restabilise the streaming pipeline. After confirming
+      # `analytics.stream_aggregates` fills cleanly, re-enable them ONE BY ONE
+      # (hotspots → anomaly → risk) with `docker compose restart spark` between
+      # each, validating with `analytics/scripts/check_postgres.py` after every
+      # step. See docs/operations/spark-troubleshooting.md.
+      SPARK_ENABLE_STREAM_AGG: "true"
+      SPARK_ENABLE_HOTSPOTS:   "${SPARK_ENABLE_HOTSPOTS:-false}"
+      SPARK_ENABLE_ANOMALY:    "${SPARK_ENABLE_ANOMALY:-false}"
+      SPARK_ENABLE_RISK:       "${SPARK_ENABLE_RISK:-false}"
+      # Cadence
+      SPARK_WINDOW_SECONDS: "60"
+      SPARK_BATCH_INTERVAL: "30 seconds"
+      SPARK_LOG_LEVEL: "WARN"
+      SPARK_SHUFFLE_PARTITIONS: "4"
+      LOG_LEVEL: "INFO"
+      # Cold-start Kafka offset position for the streaming jobs. `earliest`
+      # replays whatever is already in the topic on first run (no checkpoint);
+      # subsequent restarts are driven by the structured-streaming checkpoint.
+      SPARK_KAFKA_STARTING_OFFSETS: "earliest"
+      # foreachBatch sink log level — `INFO` surfaces per-batch row counts in
+      # `docker logs geo-spark` so operators can confirm writes are flowing.
+      SPARK_SINK_LOG_LEVEL: "INFO"
+      # Kafka + Postgres JDBC jars are pre-bundled in /opt/spark/jars/ at
+      # image build time — no runtime Maven resolution required.
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    volumes:
+      - spark_checkpoints:/tmp/spark-checkpoints
+      # Shared volume — training writes here, backend reads read-only.
+      - spark_models:/app/analytics/models
+    command:
+      - "spark-submit"
+      - "--master"
+      - "local[*]"
+      # No `--packages` — Kafka + JDBC jars live in /opt/spark/jars/.
+      - "--conf"
+      - "spark.driver.bindAddress=0.0.0.0"
+      - "/app/analytics/runner.py"
+    restart: unless-stopped
+    networks: [geo_net]
+
+  ml:
+    build:
+      context: .
+      dockerfile: docker/ml.Dockerfile
+    container_name: geo-ml
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC_SATELLITE: geo.satellite.telemetry
+      KAFKA_TOPIC_AIRCRAFT: geo.aircraft.telemetry
+      KAFKA_TOPIC_WEATHER: geo.weather.observations
+      KAFKA_TOPIC_PRED_SATELLITE: geo.predictions.satellite
+      KAFKA_TOPIC_PRED_AIRCRAFT: geo.predictions.aircraft
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-geo_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-geo_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-geospatial}
+      ML_INFERENCE_INTERVAL: "20"
+      ML_FORECAST_HORIZON_MIN: "90"
+      ML_FORECAST_STEP_MIN: "5"
+      ML_GRID_RESOLUTION_DEG: "15"
+      ML_CONJUNCTION_THRESHOLD_KM: "50"
+      ML_REGISTRY_DIR: /app/ml/registry
+      LOG_LEVEL: INFO
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ml_registry:/app/ml/registry
+    restart: unless-stopped
+    networks: [geo_net]
+
+volumes:
+  postgres_data:
+  ml_registry:
+  spark_checkpoints:
+  spark_models:
+
+networks:
+  geo_net:
+    driver: bridge

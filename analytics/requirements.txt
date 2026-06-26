@@ -1,0 +1,9 @@
+pyspark==3.5.1
+pyarrow==17.0.0
+pandas==2.0.3
+numpy==1.24.4
+shapely==2.0.6
+xgboost==2.0.3
+psycopg2-binary==2.9.9
+# Phase 5b — training/validation plots (headless Agg backend, no display deps).
+matplotlib==3.7.5
